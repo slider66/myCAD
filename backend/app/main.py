@@ -1,3 +1,8 @@
+"""
+MyCAD Vision Engine
+Author: A.Merle 2026
+"""
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import get_settings

@@ -1,8 +1,9 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { useVision } from './useVision';
-import { Ruler, Download, Upload, Check, AlertCircle, ZoomIn, ZoomOut, Sparkles, Camera } from 'lucide-react';
+import { Ruler, Download, Upload, Check, AlertCircle, ZoomIn, ZoomOut, Sparkles, Camera, Crop } from 'lucide-react';
 import clsx from 'clsx';
 import type { Point } from './types';
+import { ImageCropper } from './ImageCropper';
 
 export const VisionCanvas = () => {
     const { state, loading, error, uploadImage, setCalibrationPoint, confirmCalibration, exportDXF, setMode } = useVision();
@@ -18,19 +19,35 @@ export const VisionCanvas = () => {
     const [isDragging, setIsDragging] = useState(false);
     const [lastMousePos, setLastMousePos] = useState({ x: 0, y: 0 });
 
+    // Crop State
+    const [croppingImage, setCroppingImage] = useState<string | null>(null);
+
     // --- Drag & Drop Handlers ---
+    const handleFileSelect = useCallback((file: File) => {
+        // Instead of uploading directly, we open the cropper
+        const objectUrl = URL.createObjectURL(file);
+        setCroppingImage(objectUrl);
+    }, []);
+
     const handleDrop = useCallback((e: React.DragEvent) => {
         e.preventDefault();
         e.stopPropagation();
         if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-            uploadImage(e.dataTransfer.files[0]);
-            setCalibrationStep(0);
+            handleFileSelect(e.dataTransfer.files[0]);
         }
-    }, [uploadImage]);
+    }, [handleFileSelect]);
 
     const handleDragOver = (e: React.DragEvent) => {
         e.preventDefault();
         e.stopPropagation();
+    };
+
+    const handleCropComplete = async (croppedBlob: Blob) => {
+        // Convert Blob to File to reuse existing upload logic
+        const file = new File([croppedBlob], "cropped-image.jpg", { type: "image/jpeg" });
+        await uploadImage(file);
+        setCroppingImage(null); // Close cropper
+        setCalibrationStep(0); // Reset calibration
     };
 
     // --- Canvas Drawing Logic ---
@@ -184,13 +201,22 @@ export const VisionCanvas = () => {
     return (
         <div className="flex flex-col h-[calc(100vh-100px)] w-full max-w-7xl mx-auto p-4 gap-4">
             
+            {/* Cropper Modal */}
+            {croppingImage && (
+                <ImageCropper 
+                    imageSrc={croppingImage}
+                    onCropComplete={handleCropComplete}
+                    onCancel={() => setCroppingImage(null)}
+                />
+            )}
+            
             {/* Toolbar */}
              <div className="flex flex-wrap gap-4 bg-white shadow-sm border border-gray-200 p-3 rounded-xl w-full justify-between items-center z-10">
                 <div className="flex items-center gap-2">
                     <label className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg cursor-pointer flex items-center gap-2 transition-all shadow-sm active:scale-95">
                         <Upload size={18} />
                         <span className="font-medium">Upload Image</span>
-                        <input type="file" className="hidden" accept="image/*" onChange={(e) => e.target.files?.[0] && uploadImage(e.target.files[0])} />
+                        <input type="file" className="hidden" accept="image/*" onChange={(e) => e.target.files?.[0] && handleFileSelect(e.target.files[0])} />
                     </label>
                     <div className="h-6 w-px bg-gray-300 mx-2" />
                     

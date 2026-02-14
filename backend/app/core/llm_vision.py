@@ -10,7 +10,7 @@ class LLMVisionEngine:
     def __init__(self):
         if settings.GEMINI_API_KEY:
             genai.configure(api_key=settings.GEMINI_API_KEY)
-            self.model = genai.GenerativeModel('gemini-1.5-pro')
+            self.model = genai.GenerativeModel('gemini-3-pro-preview')
         else:
             self.model = None
 
@@ -24,18 +24,40 @@ class LLMVisionEngine:
 
         if mode == 'technical':
             prompt = """
-            Actúa como un ingeniero experto en CAD y Vision Artificial. Tu objetivo es generar un archivo DXF para corte por láser de precisión.
-            Analiza la imagen técnica y extrae su geometría.
+            ### ROL: Especialista en Visión Computacional y Metrología CAD
+            Actúa como un experto en ingeniería de fabricación inversa. Tu objetivo es transcribir este boceto manual en una especificación técnica precisa para la generación de un archivo DXF unilineal (single-line) optimizado para corte láser.
 
-            REGLAS CRÍTICAS (Modo TÉCNICO):
-            1. LÍNEA ÚNICA (CENTERLINE): El dibujo original tiene grosor de rotulador. NO traces el contorno interno y externo del grosor. Debes calcular y generar ÚNICAMENTE la línea central (eje) del trazo.
-            2. PRIMITIVAS GEOMÉTRICAS:
-               - Detecta CÍRCULOS perfectos para los agujeros. No generes polígonos irregulares para cosas que claramente son orificios redondos.
-               - Detecta RECTÁNGULOS y RANURAS (slots) con bordes rectos y esquinas definidas.
-            3. IGNORES RUIDO: Ignora sombras, bordes de papel, manchas o líneas de construcción guía. Solo importa la pieza final.
-            4. SIMETRÍA: Si la pieza parece simétrica, fuerza la simetría en las coordenadas generadas.
+            ### TAREA PRINCIPAL
+            Realiza una "Ingeniería Inversa" de la imagen para extraer la geometría pura, ignorando el ruido del papel y las sombras.
 
-            Output Format (JSON Únicamente):
+            ### PASOS DE EJECUCIÓN (Chain of Thought):
+            1. **Análisis de Color y Capas (CRÍTICO):**
+               - **COLOR VERDE (o color principal del trazo):** Defínelo como la GEOMETRÍA DE CORTE. Solo lo que esté en este color debe convertirse en vectores.
+               - **COLOR NEGRO (o trazos finos/texto):** Defínelo como ANNOTACIONES y COTAS. Úsalo solo para entender el contexto, pero **NO** lo vectorialices como línea de corte.
+            2. **Detección de Escala y Geometría:** 
+               - **REFERENCIAS:** Si no hay objetos físicos (monedas), BUSCA NÚMEROS O TEXTO manuscrito (ej. "10mm", "Largo", "A").
+               - Usa estas anotaciones para entender la orientación y proporción relativa de las piezas, aunque la salida final sea normalizada (0-1).
+            3. **Clasificación Geométrica:**
+               - **Contorno Exterior:** Sigue el trazo VERDE perimetral. 
+               - **Taladros:** Identifica círculos VERDES.
+               - **Ranuras:** Identifica slots VERDES.
+            4. **Normalización Geométrica:** 
+               - Fuerza la simetría axial.
+               - **IMPORTANTE: LÍNEA ÚNICA (Single-Line):** Genera ÚNICAMENTE la línea central del trazo VERDE.
+
+            ### RESTRICCIONES CRÍTICAS
+            - **SOLO VECTORIZA LO VERDE.** Si hay líneas de construcción negras, IGNÓRALAS en el output `contours`.
+            - **NO** incluyas arrugas, sombras o manchas.
+            - **NO** interpretes texto como geometría.
+            - **SÍ** cierra todos los polígonos.
+
+            ### RESTRICCIONES CRÍTICAS
+            - **NO** incluyas las arrugas del papel, sombras o manchas.
+            - **NO** interpretes las líneas de cota (flechas o texto) como líneas de corte.
+            - **SÍ** cierra todos los polígonos.
+
+            ### FORMATO DE SALIDA (Estructura de Datos JSON)
+            Aunque internalmente razones sobre dimensiones, el output final debe ser EXCLUSIVAMENTE este JSON para la máquina de corte:
             {
                 "contours": [
                     [ {"x": 0.5, "y": 0.5}, ... ] // Lista de puntos normalizados (0.0 a 1.0)

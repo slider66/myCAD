@@ -20,7 +20,7 @@ function App() {
       </main>
 
       <footer className="text-center text-gray-400 py-8 text-sm">
-        &copy; {new Date().getFullYear()} MyCAD Vision Engine
+        &copy; {new Date().getFullYear()} MyCAD Vision Engine. By A.Merle 2026.
       </footer>
     </div>
   );

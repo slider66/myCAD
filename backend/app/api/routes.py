@@ -37,7 +37,7 @@ async def process_image(
         # 1. Try Gemini Vision (Expert Mode)
         if llm_engine.model:
             try:
-                print(f"Analysing with Gemini 1.5 Pro (Mode: {mode})...")
+                print(f"Analysing with Gemini 3 Pro (Mode: {mode})...")
                 result = llm_engine.process_image(content, mode=mode)
                 result["method"] = "gemini"
                 return result
