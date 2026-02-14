@@ -1,0 +1,26 @@
+# Code
+.vscode
+.idea
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.env
+
+# Node
+node_modules/
+dist/
+.env.local
+
+# Images
+*.jpg
+*.png
+*.webp
+output.dxf
+
+# OS
+.DS_Store
+Thumbs.db
